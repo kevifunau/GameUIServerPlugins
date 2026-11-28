@@ -3,11 +3,11 @@
 import fs from 'node:fs/promises'
 import path from 'node:path'
 import { createRemotePeelClient } from './remote-peel-client.js'
-import { modelCommand, selectedModel, runHostedGeneration } from './hosted-model.mjs'
+import { modelCommand, selectedService, serviceOperation, runHostedGeneration } from './hosted-model.mjs'
 
 const client = createRemotePeelClient('https://47.116.142.130')
 const usage = [
-  'model [--show | gpt-image-2 | flux-2-klein-4b]',
+  'model [--show | openai | gameui]',
   'create <local-image>',
   'run <job> <local-request.json>',
   'status <job> [operation]',
@@ -32,15 +32,15 @@ async function main([action, ...args]) {
           !/^[A-Za-z0-9_-]{8,80}$/.test(request_id)) {
         throw Error('Request requires command, expected_revision and a saved request_id (8–80 letters, digits, _ or -).')
       }
-      if (command==='peel-generate') return runHostedGeneration(client,job,request,await selectedModel())
-      if (command==='peel-fill-intermediate' && await selectedModel()==='gpt-image-2') {
-        throw Error('当前选择 GPT Image，请用 peel-repair-packet、peel-generate（background_fill）和 peel-fill 完成补洞。')
+      if (command==='peel-generate') return runHostedGeneration(client,job,request,await selectedService())
+      if (command==='peel-fill-intermediate' && await selectedService()==='openai') {
+        throw Error('当前选择 OpenAI 官方 API，请用 peel-repair-packet、peel-generate（background_fill）和 peel-fill 完成补洞。')
       }
-      return client.run(job, command, params, payload, expected_revision, {requestId: request_id})
+      return serviceOperation(await client.run(job, command, params, payload, expected_revision, {requestId: request_id}))
     }
     case 'status':
       if (args.length === 1) return modelStatus(await client.getJob(job))
-      if (args.length === 2) return client.getOperation(job, file)
+      if (args.length === 2) return serviceOperation(await client.getOperation(job, file))
       break
     case 'files':
       if (args.length === 1) return client.listFiles(job)
@@ -60,7 +60,7 @@ async function main([action, ...args]) {
 
 async function modelStatus(snapshot) {
   const {provider, ...job} = snapshot
-  return {...job, service_default_provider:provider, selected_image_model:await selectedModel()}
+  return {...job, selected_image_service:await selectedService()}
 }
 
 try {

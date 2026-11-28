@@ -49,7 +49,7 @@ peel-resegment：`{"nodes":[{"id":"button","negative_points":[[364,1742]],"reaso
 
 ## 生图、补底与结束
 
-peel-generate 无payload，params: image、prompt、唯一name、purpose(redraw/background_fill)，可选roi、repair_mask。原生补洞用 repair-packet.input 和 mask。Codex 通过 gameui model 选择生成模型，每次核对返回的 model。GPT Image 2 的精灵重绘保留原透明度；transparent_output、original_reference 和 repair_mode 属于 FLUX 接口选项。一次显式操作一次尝试，不自动采用。
+peel-generate 无payload，params: image、prompt、唯一name、purpose(redraw/background_fill)，可选roi、repair_mask。原生补洞用 repair-packet.input 和 mask。Codex 通过 gameui model 选择生图服务，每次核对返回的 service。OpenAI 官方 API 的精灵重绘保留原透明度；transparent_output、original_reference 和 repair_mode 属于 GameUI Image Server 接口选项。一次显式操作一次尝试，不自动采用。
 下载生成图核对内容/数量/槽位，读call.json核对几何与调用状态。仅全画布等比变化可用 peel-generation-restore params name/reason 离线还原，不再次收费。
 peel-fill params image/reason，可选 composite_mode(masked_native/whole_output)、protected_mask、match_palette、resize。严格洞外不变用masked_native，并检查洞内与接缝。重造被删UI/文字是缺陷；测试中间采用也必须在finish保留残留。
 runtime_scene最后一轮 peel-close params reason/residual:[安全标记]，不重绘场景。
