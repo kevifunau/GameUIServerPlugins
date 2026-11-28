@@ -1,0 +1,1 @@
+{"name": "gameui-hosted", "interface": {"displayName": "GameUI 公网拆图"}, "plugins": [{"name": "gameui-hosted", "source": {"source": "local", "path": "./plugins/gameui-hosted"}, "policy": {"installation": "AVAILABLE", "authentication": "ON_USE"}, "category": "Developer Tools"}]}
