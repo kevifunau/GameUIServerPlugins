@@ -4,7 +4,7 @@ GameUIServer 游戏 UI 拆图插件的公开发布仓库。选择你使用的 Ag
 
 | Agent | 发布状态 |
 | --- | --- |
-| [DeepSeek Harness](dsh/) | [下载 dsh 0.4.10](https://raw.githubusercontent.com/kevifunau/GameUIServerPlugins/dsh-v0.4.10/dsh/0.4.10/dsh-plugin-gameui-0.4.10.tgz)，支持远程交互拆图 |
+| [DeepSeek Harness](dsh/) | [下载 dsh 0.4.11](https://raw.githubusercontent.com/kevifunau/GameUIServerPlugins/dsh-v0.4.11/dsh/0.4.11/dsh-plugin-gameui-0.4.11.tgz)，支持远程交互拆图 |
 | [Codex](codex/) | 待发布 |
 | [Pi](pi/) | 待发布 |
 
