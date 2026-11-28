@@ -1,3 +1,11 @@
 # GameUIServerPlugins
 
-GameUIServer 的客户端插件发布仓库，面向使用 DeepSeek Harness 和 Codex 的游戏 UI 拆图用户。
+GameUIServer 游戏 UI 拆图插件的公开发布仓库。选择你使用的 Agent，查看安装方式和服务配置。
+
+| Agent | 发布状态 |
+| --- | --- |
+| [DeepSeek Harness](dsh/) | [下载 dsh 0.4.10](https://raw.githubusercontent.com/kevifunau/GameUIServerPlugins/dsh-v0.4.10/dsh/0.4.10/dsh-plugin-gameui-0.4.10.tgz)，支持远程交互拆图 |
+| [Codex](codex/) | 待发布 |
+| [Pi](pi/) | 待发布 |
+
+各 Agent 独立编号，发布包按 `<agent>/<version>/` 归档，Git 标签使用 `<agent>-v<version>`。拆图服务地址和访问令牌由服务管理员提供。
