@@ -27,6 +27,7 @@ peel-global-plan：
 ```
 
 kind: panel/card/button/icon/illustration/badge/decoration/logo/progress。只有真实遮挡才建 occluded_by；父子关系或外接框相交不是遮挡，无环/未知依赖。正点在框内。
+完整带框物品格或技能格用 card，bbox 取外框，正点覆盖框内底色。icon 可显式设置 include_frame 布尔值，true 保留完整框，false 只取内部前景。
 默认global不逐轮重规划；用户明确dynamic时 peel-plan 使用同形 nodes 提交当前顶层。reuse_group 可记录同款候选，仍需后续视觉确认。
 peel-amend-geometry（无已接纳mask/已提交轮次）：`{"reason":"看图修正","nodes":[{"id":"button","bbox":[363,1741,715,1880],"positive_points":[[540,1810]],"negative_points":[]}]}`，仅可改几何/点。
 
@@ -43,7 +44,7 @@ peel-mask-batch 直接用 segment.result.acceptance_batch，不从完整 segment
 ```
 
 只有同款同状态才填相同 reuse_group；代码再校验兼容。redraw_skipped 时不生图。
-peel-import-board params: image/reason；可选 crop、resize、recover_matte、round、reuse_source_alpha:[ID]、accept_redraw:[ID]、strip_source_paper:[ID]。指定选择列表时未选槽保留原提取。原alpha复用要求可靠单主体轮廓；跨槽/局部变形不能用resize掩盖。
+peel-import-board params 必须含 image、reason 和逐槽选择。正常采用的槽列入 accept_redraw，例如 ["tile_a"]；全部拒绝传 []，未选槽保持原候选。可选 crop、resize、recover_matte、round、reuse_source_alpha:[ID]、strip_source_paper:[ID]。核对实际 accepted_slots / rejected_slots，原 alpha 复用只适合轮廓可靠的单主体。
 peel-resegment：`{"nodes":[{"id":"button","negative_points":[[364,1742]],"reason":"背景泄漏"}]}`；positive_points 可替换正点；negative_mode:"replace" 替换负点，否则追加。不得改bbox/树。新候选仍用mask-batch replace:true。活动轮须在导出整板前；旧轮受原CLI依赖限制。
 
 ## 生图、补底与结束

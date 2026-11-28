@@ -1,6 +1,6 @@
 {
   "name": "gameui-hosted",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "让 Codex 通过 GameUI 公网服务拆解游戏 UI，下载分层 PSD、素材包和离线报告。",
   "skills": "./skills/",
   "requires_local_executor": true,
