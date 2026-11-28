@@ -1,13 +1,13 @@
 # GameUI for DeepSeek Harness
 
-需要 Node.js 24.9.0 或以上，以及 DeepSeek Harness `>=0.2.2-rc.1 <0.3.0-0`。当前插件版本为 **0.4.11**。
+需要 Node.js 24.9.0 或以上，以及 DeepSeek Harness `>=0.2.2-rc.1 <0.3.0-0`。当前插件版本为 **0.4.12**。
 
 ## 安装
 
 在 Harness 的「插件」页选择「安装第三方插件」，粘贴下面的安装链接并确认。插件显示已启用后，打开新对话。
 
 ```text
-https://raw.githubusercontent.com/kevifunau/GameUIServerPlugins/dsh-v0.4.11/dsh/0.4.11/dsh-plugin-gameui-0.4.11.tgz
+https://raw.githubusercontent.com/kevifunau/GameUIServerPlugins/dsh-v0.4.12/dsh/0.4.12/dsh-plugin-gameui-0.4.12.tgz
 ```
 
 也可以在 Harness 对话里发送下面这条指令和上面的安装链接。
