@@ -58,6 +58,8 @@ peel-finish params reason/residual，可选 reuse_reviewed:[已复审代表ID]�
 
 ## 可选修正
 
+RGB 边界复审是常规分支：peel-generate 返回 result.status=returned_content_review_required 时，没有 image/restored；保留 raw/audit，不重试。若 recovery.available=true，先实际复审 raw/input 的身份、布局、白色细节和完整外沿，再以 recovery.params 为基础补上 accept_redraw:[逐槽通过的ID]、reason:实际结论，调用 peel-import-board。params 自带 crop 与 recover_matte，不手算、不 resize、不套回被拒绝的源 Alpha。导入后复核透明边缘；available=false 时无安全整板配方，保留原素材或另作明确复审。配方不会自动选择或采用素材；白色图案不保证可安全按白底删除。operation.status=done 不等于视觉通过。此分支新增 API 调用为0。
+
 peel-adopt-refinements：`{"items":[{"id":"button","file":"host/refined.png","reference":"peel/round-000/button_extracted.png","reason":"复审同一组件"}]}`，file/reference均在任务内。rect默认沿用原图绝对位置；显式传rect=[原图x,原图y,宽,高]时不得误用裁片局部坐标。确需移动时须显式allow_reposition:true。
 peel-text-alpha-import：`{"source_sha256":"...","entries":[{"id":"text_007","bbox":[475,393,631,480],"mask":"host/glyph.png","mask_sha256":"实际文件哈希","reason":"审核字形alpha"}]}`，mask大小匹配bbox。简写reason将记录为宿主复审；也可显式传method、parameters对象和host_review对象。修正后重新复审finish。
 peel-select params id/image/reason 选择已存在历史候选；不改state JSON。
