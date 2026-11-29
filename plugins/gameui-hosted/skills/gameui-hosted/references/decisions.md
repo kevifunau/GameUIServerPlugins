@@ -44,22 +44,22 @@ peel-mask-batch 直接用 segment.result.acceptance_batch，不从完整 segment
 ```
 
 只有同款同状态才填相同 reuse_group；代码再校验兼容。redraw_skipped 时不生图。
-peel-import-board params 必须含 image、reason 和逐槽选择。正常采用的槽列入 accept_redraw，例如 ["tile_a"]；全部拒绝传 []，未选槽保持原候选。可选 crop、resize、recover_matte、round、reuse_source_alpha:[ID]、strip_source_paper:[ID]。核对实际 accepted_slots / rejected_slots，原 alpha 复用只适合轮廓可靠的单主体。
+peel-import-board params 必须含 image、reason 和逐槽选择。正常采用的槽列入 accept_redraw，例如 ["tile_a"]；全部拒绝传 []，未选槽保持原候选。可选 crop、resize、recover_matte、round、reuse_source_alpha:[ID]、strip_source_paper:[ID]。活动轮可再次导入已复审版本，旧版本和审计保留。核对实际 accepted_slots / rejected_slots，原 alpha 复用只适合轮廓可靠的单主体。
 peel-resegment：`{"nodes":[{"id":"button","negative_points":[[364,1742]],"reason":"背景泄漏"}]}`；positive_points 可替换正点；negative_mode:"replace" 替换负点，否则追加。不得改bbox/树。新候选仍用mask-batch replace:true。活动轮须在导出整板前；旧轮受原CLI依赖限制。
 
 ## 生图、补底与结束
 
-peel-generate 无payload，params: image、prompt、唯一name、purpose(redraw/background_fill)，可选roi、repair_mask。原生补洞用 repair-packet.input 和 mask。Codex 通过 gameui model 选择生图服务，每次核对返回的 service。OpenAI 官方 API 的精灵重绘保留原透明度；transparent_output、original_reference 和 repair_mode 属于 GameUI Image Server 接口选项。一次显式操作一次尝试，不自动采用。
+peel-generate 无payload，params: image、prompt、唯一name、purpose(redraw/background_fill)，可选roi、repair_mask。官方 GPT Image 2 默认补底用 repair-packet.generation_input 黑洞图，省略 repair_mask，fill 用 whole_output。显式原生补洞才用 packet.input 与 repair_mask=packet.mask，按 call.json 的 fill_composite_mode 采用；Flare 保留原生蒙版指引的 whole_output。Hosted Codex 通过 gameui model 选择服务并核对返回的 service；DSH 远程入口使用服务端固定配置，不通过 params 切换 provider。OpenAI 官方 API 的精灵重绘使用白底 RGB 与源 alpha，省略 transparent_output、original_reference 和 repair_mode；这些选项仅按 GameUI Image Server 已验证契约使用。Alpha 不变不能证明 RGB 边缘正常，白底侵入原有彩边会拒收；returned_content_review_required 时先复审 raw，不自动重发。一次显式操作一次尝试，不自动采用。
 下载生成图核对内容/数量/槽位，读call.json核对几何与调用状态。仅全画布等比变化可用 peel-generation-restore params name/reason 离线还原，不再次收费。
-peel-fill params image/reason，可选 composite_mode(masked_native/whole_output)、protected_mask、match_palette、resize。严格洞外不变用masked_native，并检查洞内与接缝。重造被删UI/文字是缺陷；测试中间采用也必须在finish保留残留。
+peel-fill params image/reason，可选 composite_mode(masked_native/whole_output)、protected_mask、protected_blend_radius、match_palette、resize。默认 whole_output；中间轮 protected_mask 沿完整组件/连续材质边界保护尚未提取 UI，不能覆盖移除区。protected_blend_radius 为0–64整数、默认0，仅whole_output且有非空protected_mask时使用。显式原生蒙版按审计采用 masked_native 时省略此参数；seamless:true 已禁用，跨材质Poisson会使补洞偏色。先对照 raw/restored/work_after、空底板和完整独立背景，不用洞外像素不变代替质量验收。检查完整装饰外沿、接缝、残框和泛黄，不用于修复错误分割。重造被删UI/文字是缺陷；测试中间采用也必须在finish保留残留。裸底错误先修复，再提取依赖节点，干净卡片保留redraw:false。
 runtime_scene最后一轮 peel-close params reason/residual:[安全标记]，不重绘场景。
 peel-layout payload必须列出全部资产parents：`{"parents":{"panel":null,"button":"panel"}}`，无未知父/环。
 peel-finish params reason/residual，可选 reuse_reviewed:[已复审代表ID]；随后peel-deliver，检查status/unresolved、元素与重组，下载PSD、ZIP和visual_report_standalone离线HTML。文字是像素层；计划闭合不代表质量通过。
 
 ## 可选修正
 
-peel-adopt-refinements：`{"items":[{"id":"button","file":"host/refined.png","reference":"peel/round-000/button_extracted.png","rect":[0,0,100,40],"reason":"复审同一组件"}]}`，file/reference均在任务内。
-peel-text-alpha-import：`{"source_sha256":"...","entries":[{"id":"text_007","bbox":[475,393,631,480],"mask":"host/glyph.png","mask_sha256":"实际文件哈希","reason":"审核字形alpha"}]}`，mask大小匹配bbox。修正后重新复审finish。
+peel-adopt-refinements：`{"items":[{"id":"button","file":"host/refined.png","reference":"peel/round-000/button_extracted.png","reason":"复审同一组件"}]}`，file/reference均在任务内。rect默认沿用原图绝对位置；显式传rect=[原图x,原图y,宽,高]时不得误用裁片局部坐标。确需移动时须显式allow_reposition:true。
+peel-text-alpha-import：`{"source_sha256":"...","entries":[{"id":"text_007","bbox":[475,393,631,480],"mask":"host/glyph.png","mask_sha256":"实际文件哈希","reason":"审核字形alpha"}]}`，mask大小匹配bbox。简写reason将记录为宿主复审；也可显式传method、parameters对象和host_review对象。修正后重新复审finish。
 peel-select params id/image/reason 选择已存在历史候选；不改state JSON。
 
 每次修改用当前revision。断线先查operationId；相同requestId和完全相同输入返回原操作，包括失败结果；不换ID盲重试生图。
