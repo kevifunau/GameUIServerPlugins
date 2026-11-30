@@ -78,6 +78,10 @@ peel-select params id/image/reason 选择已存在历史候选；不改state JSO
 
 每次修改用当前revision。断线先查operationId；相同requestId和完全相同输入返回原操作，包括失败结果；不换ID盲重试生图。
 
+## OpenAI 遮挡补全
+
+根据 peel-repair-packet 返回的 input 和 retained_surfaces，写明移除前景后各区域要延续的底板、材质和边框。需要角色或徽标参考时，在 reference_regions 填写与修补蒙版分离的原图像素框 [left,top,right,bottom]，把返回的 reference_images 按顺序传给 peel-generate，并说明各图用途。以原始回包审核遮挡区域及参考细节。
+
 ## 原生透明导入契约
 
 原生精修导入以本文开头终轮契约为准；下文单板命令仅供历史兼容。
