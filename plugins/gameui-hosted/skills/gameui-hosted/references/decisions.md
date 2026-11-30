@@ -1,6 +1,6 @@
 # 当前默认：最后一次合板精修（0.4.34）
 
-各轮 peel-board --review 只收集并冻结有缺陷素材，不调用精修。补洞仍逐轮检查。提取结束后 peel-final-board 按原尺寸RGBA合成一张透明板，只调用一次 peel-generate purpose=redraw（原生transparent PNG）；当前Agent再通过 peel-refinement-review / peel-import-refinements 一次对应、审核及整数平移。保留raw原像素，不改Alpha、不自动缩放、不中途重复调用。失败/未知先查询，不换名字再发；任何修图兜底先取得用户同意。旧任务的迁移只读取冻结输入，不复用旧生图。以下旧逐轮精修说明不再是新任务默认。
+各轮 peel-board --review 只收集并冻结有缺陷素材，不调用精修。补洞仍逐轮检查。提取结束后 peel-final-board 按原尺寸RGBA合成一张透明板，只调用一次 peel-generate purpose=redraw（OpenAI 官方整板使用 size/quality/background=auto，输出 PNG）；当前Agent再通过 peel-refinement-review / peel-import-refinements 一次对应、审核及整数平移。保留raw原像素，不改Alpha、不自动缩放、不中途重复调用。失败/未知先查询，不换名字再发；任何修图兜底先取得用户同意。旧任务的迁移只读取冻结输入，不复用旧生图。以下旧逐轮精修说明不再是新任务默认。
 
 ## 默认终轮素材审核（0.4.33 起）
 
@@ -66,7 +66,7 @@ peel-resegment：`{"nodes":[{"id":"button","negative_points":[[364,1742]],"reaso
 
 ## 生图、补底与结束
 
-**API 只有两类任务**：redraw 精修已有素材，RGBA 默认请求原生 transparent PNG；background_fill 用 packet.input 原图加原生 repair mask，默认 opaque PNG。mask/markup 作用第一张目标且互斥，参考图放后，size/quality/background/output_format 优先用原生参数。不再默认白底套旧 Alpha、黑洞补洞、输出贴回或保护区混合。模型 raw 与编码原件保留，image 只作坐标映射视图；先审核 raw，再普通导入或 whole_output 采用。原生能力不足停止，不换模型或自动重试。
+**API 只有两类任务**：redraw 精修已有素材，OpenAI 官方终轮整板使用 size/quality/background=auto，输出 PNG，其他 RGBA 精修默认请求透明 PNG；background_fill 用 packet.input 原图加原生 repair mask，默认 opaque PNG。mask/markup 作用第一张目标且互斥，参考图放后，size/quality/background/output_format 优先用原生参数。不再默认白底套旧 Alpha、黑洞补洞、输出贴回或保护区混合。模型 raw 与编码原件保留，image 只作坐标映射视图；先审核 raw，再普通导入或 whole_output 采用。原生能力不足停止，不换模型或自动重试。
 
 ## 可选修正
 

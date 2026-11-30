@@ -30,9 +30,11 @@ description: 用户输入 gameui model、切换 GameUI 生图服务，或要求�
 5. 读取 `planning_rules_file`，在原图上定位组件。默认用 `strategy=global`。所有 bbox 为原图像素的 `[left,top,right,bottom]`，正负提示点也用原图像素。在缩放或裁切预览上量取时，先还原缩放和裁切偏移，再提交 `peel-global-plan`。完整奖励格或技能格用 card，框住彩色外沿，正点覆盖图案和框内底色。只取内部图案时用 icon、include_frame=false。
 6. 运行 `peel-next` 和 `peel-segment`。把返回的非空 `result.acceptance_batch` 整体作为 `peel-mask-batch.payload` 提交，保留服务为每项选定的几何处理参数。按原流程查看本轮 `02_final_elements.png`，用 `peel-board` 登记需要精修的素材。
 7. 需要补底时取 `peel-repair-packet`。调用 `peel-generate`，在 `params` 中填 `name`、`prompt`、`purpose=background_fill`、`image=packet.input`、`repair_mask=packet.mask`、`background=opaque` 和 `output_format=png`。这里的 packet 指本次操作的 result。核对生成回包的 raw 及独立下层表面，通过后将该回包的 `result.image` 传给 `peel-fill.params.image`，并写明 `params.reason`。诊断图 `packet.target` 仅供查看。生成失败或缺少可采用的 image 时保留已有证据。
-8. 全部提取结束后运行 `peel-final-board`。返回 `no_refinements` 时直接进入收尾。有待修件时用返回的 `result.image` 作为 `peel-generate.params.image`，同时填写 `name`、`prompt`、`purpose=redraw`、`background=transparent` 和 `output_format=png`，仅生成一次。通过已有的终轮对应与审核后，按 `peel-finish`、`peel-deliver` 的结果下载交付文件。
+8. 全部提取结束后运行 `peel-final-board`。返回 `no_refinements` 时直接进入收尾。有待修件时用返回的 `result.image` 作为 `peel-generate.params.image`，填写 `name`、`prompt`、`purpose=redraw` 和 `output_format=png`，仅生成一次。OpenAI 官方 API 使用服务端配置的模型，`size`、`quality`、`background` 均为 `auto`。用实际回包尺寸做终轮对应与审核，再按 `peel-finish`、`peel-deliver` 的结果下载交付文件。
 
 ## 原始返回复审与用户授权
+
+OpenAI 图像请求出现 HTTP 错误时，用 `cli status <job_id> <原操作ID>` 查询已保存的失败记录。向用户提供具体原因及 OpenAI 返回的 `request_id`（如有）。生成目录的 `call.json` 同时记录 HTTP 状态和上游错误字段。
 
 ## 原生透明素材导入
 
@@ -41,7 +43,7 @@ description: 用户输入 gameui model、切换 GameUI 生图服务，或要求�
 旧服务若缺少终轮审核命令，先更新匹配服务端，不自行缩放或绕过接口；复用保存回包验证，不重新生图。
 
 
-**API 只有两类任务**：redraw 精修已有素材，RGBA 默认请求原生 transparent PNG；background_fill 用 packet.input 原图加原生 repair mask，默认 opaque PNG。mask/markup 作用第一张目标且互斥，参考图放后，size/quality/background/output_format 优先用原生参数。不再默认白底套旧 Alpha、黑洞补洞、输出贴回或保护区混合。模型 raw 与编码原件保留，image 只作坐标映射视图；素材终轮集中审核后匹配导入，补全逐轮审核后 whole_output 采用。原生能力不足停止，不换模型或自动重试。
+**API 只有两类任务**：redraw 精修已有素材，OpenAI 官方终轮整板使用 size/quality/background=auto，输出 PNG，其他 RGBA 精修默认请求透明 PNG；background_fill 用 packet.input 原图加原生 repair mask，默认 opaque PNG。mask/markup 作用第一张目标且互斥，参考图放后，size/quality/background/output_format 优先用原生参数。不再默认白底套旧 Alpha、黑洞补洞、输出贴回或保护区混合。模型 raw 与编码原件保留，image 只作坐标映射视图；素材终轮集中审核后匹配导入，补全逐轮审核后 whole_output 采用。原生能力不足停止，不换模型或自动重试。
 
 模型新增问题先核查 API 用法；确认调用正确仍失败，只保留证据并报告。任何兜底先取得用户对具体操作的明确同意，手动恢复参数 fallback_approval 记录用户真实同意；reason 不是授权。recover_matte、reuse_source_alpha、resize、masked_native、保护区/调色及 generation-restore 均不属于默认流程。不得自动填写授权或根据 recovery.available 推定同意。
 
