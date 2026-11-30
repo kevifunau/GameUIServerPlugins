@@ -52,6 +52,9 @@ export async function modelCommand(args) {
 export async function runHostedGeneration(client, job, request, service) {
   serviceId(service)
   const {params,payload,expected_revision:rev,request_id:requestId} = request
+  if (typeof params?.image !== 'string' || !params.image.trim()) {
+    throw Error('peel-generate 需要 params.image。请填写终轮精修板的 image 或当前补底包的 input 路径。')
+  }
   const digest = value => createHash('sha256').update(value).digest('hex')
   let previous
   if (client.getOperation) {

@@ -51,8 +51,7 @@ peel-amend-geometry（无已接纳mask/已提交轮次）：`{"reason":"看图�
 
 ## 蒙版与整板
 
-peel-mask-batch 直接用 segment.result.acceptance_batch，不从完整 segmentation_report 猜结构：
-`{"items":[{"id":"button","image":"peel/round-000/button_candidate.png","method":"sam","reason":"代码校验通过，后续检查语义","clip_to_bbox":true}]}`。
+peel-mask-batch 的 payload 直接取 segment.result.acceptance_batch。保留返回中的批次字段（如 clip_disjoint_overlaps、round）及每项的 expand_to_mask 等参数。把 clip_to_bbox 设为 true 会将素材裁回规划框，与 expand_to_mask 互斥。正常接收时沿用返回值。
 显式 replace:true 才替换旧蒙版；solid_surface/fill_holes 只用于实心素材；removal_padding(0–64)扩洞、不扩大素材alpha。
 可选 surface_defect_mask（原图等大任务内遮罩）和 surface_defect_reason，仅修正审核过的小面积不透明表面缺陷。
 接纳后查看 peel/round-NNN/02_final_elements.png，再提交 peel-board（覆盖本轮每个ID）：
@@ -70,6 +69,8 @@ peel-resegment：`{"nodes":[{"id":"button","negative_points":[[364,1742]],"reaso
 **API 只有两类任务**：redraw 精修已有素材，RGBA 默认请求原生 transparent PNG；background_fill 用 packet.input 原图加原生 repair mask，默认 opaque PNG。mask/markup 作用第一张目标且互斥，参考图放后，size/quality/background/output_format 优先用原生参数。不再默认白底套旧 Alpha、黑洞补洞、输出贴回或保护区混合。模型 raw 与编码原件保留，image 只作坐标映射视图；先审核 raw，再普通导入或 whole_output 采用。原生能力不足停止，不换模型或自动重试。
 
 ## 可选修正
+
+计划已用 parent_id 表达层级。确需在全部提取结束后调整时，peel-layout 的 payload 使用 parents，覆盖每个已提取素材 ID，根节点取 null。例如只有面板和按钮时可提交 `{"parents":{"panel":null,"button":"panel"}}`。
 
 peel-adopt-refinements：`{"items":[{"id":"button","file":"host/refined.png","reference":"peel/round-000/button_extracted.png","reason":"复审同一组件"}]}`，file/reference均在任务内。rect默认沿用原图绝对位置；显式传rect=[原图x,原图y,宽,高]时不得误用裁片局部坐标。确需移动时须显式allow_reposition:true。
 peel-text-alpha-import：`{"source_sha256":"...","entries":[{"id":"text_007","bbox":[475,393,631,480],"mask":"host/glyph.png","mask_sha256":"实际文件哈希","reason":"审核字形alpha"}]}`，mask大小匹配bbox。简写reason将记录为宿主复审；也可显式传method、parameters对象和host_review对象。修正后重新复审finish。
