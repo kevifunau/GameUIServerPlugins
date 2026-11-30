@@ -80,7 +80,7 @@ peel-select params id/image/reason 选择已存在历史候选；不改state JSO
 
 ## OpenAI 遮挡补全
 
-根据 peel-repair-packet 返回的 input 和 retained_surfaces，写明移除前景后各区域要延续的底板、材质和边框。需要角色或徽标参考时，在 reference_regions 填写与修补蒙版分离的原图像素框 [left,top,right,bottom]，把返回的 reference_images 按顺序传给 peel-generate，并说明各图用途。以原始回包审核遮挡区域及参考细节。
+根据 peel-repair-packet 返回的 input 和 retained_surfaces，写明移除前景后各区域要延续的底板、材质和边框。OpenAI 补洞时，对照本轮输入，从需要延续的底板选一块无遮挡的可见材质作为参考；需要保持角色或徽标时也选取相应细节。在取包时把这些原图像素框放入 `params.reference_regions`，按顺序说明每张图的用途。用 `packet.generation_params` 整体构建生成参数，再加入本轮 name 和 prompt。检查每个移除位置，确认底板材质连续，原技能格或奖励格的位置也须露出计划中的下层。以原始回包审核遮挡区域及参考细节。
 
 ## 原生透明导入契约
 
