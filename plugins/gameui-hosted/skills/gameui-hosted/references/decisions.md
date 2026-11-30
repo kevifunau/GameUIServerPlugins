@@ -52,7 +52,7 @@ peel-amend-geometry（无已接纳mask/已提交轮次）：`{"reason":"看图�
 ## 蒙版与整板
 
 peel-mask-batch 的 payload 直接取 segment.result.acceptance_batch。保留返回中的批次字段（如 clip_disjoint_overlaps、round）及每项的 expand_to_mask 等参数。把 clip_to_bbox 设为 true 会将素材裁回规划框，与 expand_to_mask 互斥。正常接收时沿用返回值。
-显式 replace:true 才替换旧蒙版；solid_surface/fill_holes 只用于实心素材；removal_padding(0–64)扩洞、不扩大素材alpha。
+重新分割后，先核对候选。确认要替换已接纳蒙版时，在该项的 `acceptance_batch.items` 条目设置 `replace:true`，再提交批次。首次接纳保留原参数。本轮原蒙版保留在候选历史中。solid_surface/fill_holes 只用于实心素材；removal_padding(0–64)扩洞、不扩大素材alpha。
 可选 surface_defect_mask（原图等大任务内遮罩）和 surface_defect_reason，仅修正审核过的小面积不透明表面缺陷。
 接纳后查看 peel/round-NNN/02_final_elements.png，再提交 peel-board（覆盖本轮每个ID）：
 
@@ -80,7 +80,7 @@ peel-select params id/image/reason 选择已存在历史候选；不改state JSO
 
 ## OpenAI 遮挡补全
 
-根据 peel-repair-packet 返回的 input 和 retained_surfaces，写明移除前景后各区域要延续的底板、材质和边框。OpenAI 补洞时，对照本轮输入，从需要延续的底板选一块无遮挡的可见材质作为参考；需要保持角色或徽标时也选取相应细节。在取包时把这些原图像素框放入 `params.reference_regions`，按顺序说明每张图的用途。用 `packet.generation_params` 整体构建生成参数，再加入本轮 name 和 prompt。检查每个移除位置，确认底板材质连续，原技能格或奖励格的位置也须露出计划中的下层。以原始回包审核遮挡区域及参考细节。
+根据 peel-repair-packet 返回的 input 和 retained_surfaces，写明移除前景后各区域要延续的底板、材质和边框。OpenAI 补洞时，对照本轮输入，从需要延续的底板选一块无遮挡的可见材质作为参考；需要保持角色或徽标时也选取相应细节。在取包时把这些原图像素框放入 `params.reference_regions`，按顺序说明每张图的用途。参考框必须完全落在本轮蒙版外。若取包提示参考框与蒙版相交，先取无参考的包查看 mask 和 target，移开或缩小该参考框后重新取包。用 `packet.generation_params` 整体构建生成参数，再加入本轮 name 和 prompt。检查每个移除位置，确认底板材质连续，原技能格或奖励格的位置也须露出计划中的下层。以原始回包审核遮挡区域及参考细节。
 
 ## 原生透明导入契约
 
