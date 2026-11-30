@@ -45,6 +45,7 @@ peel-global-plan：
 ```
 
 kind: panel/card/button/icon/illustration/badge/decoration/logo/progress。只有真实遮挡才建 occluded_by；父子关系或外接框相交不是遮挡，无环/未知依赖。正点在框内。
+若返回 `next_action=review_plan_containment`，计划尚未冻结。一次对照原图核对 `containment_pairs` 中所有同轮套框：被挡节点的 `occluded_by` 填前景 ID；若可见轮廓彼此分离，在外框节点填 `"bbox_clear_of":{"内框ID":"原图所见的具体原因"}`。用返回的 revision 和新的 request_id 提交完整修订计划，收到 `peel_next` 后继续。
 完整带框物品格或技能格用 card，bbox 取外框，正点覆盖框内底色。icon 可显式设置 include_frame 布尔值，true 保留完整框，false 只取内部前景。
 默认global不逐轮重规划；用户明确dynamic时 peel-plan 使用同形 nodes 提交当前顶层。reuse_group 可记录同款候选，仍需后续视觉确认。
 peel-amend-geometry（无已接纳mask/已提交轮次）：`{"reason":"看图修正","nodes":[{"id":"button","bbox":[363,1741,715,1880],"positive_points":[[540,1810]],"negative_points":[]}]}`，仅可改几何/点。
