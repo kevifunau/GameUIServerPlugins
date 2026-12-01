@@ -22,6 +22,10 @@
 文件均为任务相对路径；用 gameui_peel_file 下载证据并实际读图。坐标是原图像素，bbox=[left,top,right,bottom]。
 ID 为字母开头、最多80位的字母/数字/下划线/短横线。source_sha256 从真实 OCR checkpoint/packet 读取，不编造。
 
+## 明确不生图
+
+用户明确禁止本次所有生图（包括补图和精修）时，先用 `image-api-choice`，params 为 `{ "decision": "no-generation", "user_response": "用户真实要求" }`，通过正常 revision/operation 接口记录。只禁止补图或只禁止精修时，由宿主分别限制对应用途，不将其扩大为禁止所有生成；“不要重新生成整张效果图”本身也不等于禁止已授权的拆层修复。此远程入口不接受 configure，不能自行恢复生图权限。已记录该选择时按可见像素继续，无法恢复的下层留 residual，用 peel-close 收尾并交付 partial，不编造补全。
+
 ## 文字（prepare 后、peel-init 前）
 
 text-review 必须把每个 OCR ID 恰好分类一次（entries 或 excluded）。示例结构，实际应补全所有记录：
