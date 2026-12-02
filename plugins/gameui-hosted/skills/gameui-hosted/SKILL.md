@@ -7,6 +7,10 @@ description: 用户输入 gameui model、切换 GameUI 生图服务，或要求�
 
 本节适用于 host_iterative_peel，优先于下文历史单板导入说明。各轮用 peel-board --review 只登记需要精修的素材，冻结输入，不逐轮生图。全部提取结束后 peel-final-board 把所有待修素材按原尺寸RGBA合成一张透明板；只对该板调用一次 peel-generate --purpose redraw。保存完整raw，不修改Alpha、不自动缩放。**补洞仍逐轮看原始返回和独立下层表面，通过后才继续下一轮。**
 
+以原尺寸检查独立 RGBA 素材的完整外沿，并在深浅底色上复核透明边。只有轮廓、边缘、材质和细节均达到可直接商用的交付质量，才填 `redraw:false`。可见锯齿、毛边、杂色边、背景残片、缺口或孔洞均填 `redraw:true`，在审核的 reason 中按素材 ID 记录具体缺陷。猫头像的圆框与花叶外沿即使主体完整，有明显锯齿也应送精修。跳过重绘也要在 reason 中按素材 ID 说明外沿及细节的验收依据。
+
+回包整板尺寸与输入不同，仍须按原始回包逐件审核。核对素材身份、修复效果、完整轮廓和放回原图后的对齐；允许细节和尺寸合理变化。可用的素材填写 accept、原始 region 和整数 placement，保留回包尺寸；仅对具体缺件、失真或无法合理摆放的素材记录对应问题。审核结论应覆盖全部非零 Alpha，无法归属的区域写入 unexpected。交付说明明确实际采用的重绘件数、沿用原提取版的件数及未通过项。
+
 唯一合板精修返回后调用 `peel-refinement-review`，返回 before/after 两张汇总板和 manifest。由当前 Agent 一次完成素材对应和质量审核，不额外调用 VLM 服务。汇总板仅在深底按1:1显示，不能用它们作为交付裁片来源。每个 source_key 给出原始图片路径、哈希、素材ID、汇总偏移；匹配 region 使用完整原始回包的 xyxy 像素坐标。
 
 提交 `peel-import-refinements <JSON>`（远程为 payload），覆盖所有 source_key/asset_id：`status` 为 accept/reject/ambiguous/missing，填写真实 `reason` 和 `issues`；采用项另给完整 `region:[x0,y0,x1,y1]` 及原图整数 `placement:[x,y]`，placement 指裁去全透明外沿之前的区域左上角。区域允许超旧槽，代码不运行固定跨槽/Alpha连通块否决；Agent明确像素归属，区域内所有RGBA原值保留，只作裁片与整数平移，不清Alpha、不自动缩放或套旧轮廓。

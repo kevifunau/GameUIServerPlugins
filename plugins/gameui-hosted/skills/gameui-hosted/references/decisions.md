@@ -2,6 +2,10 @@
 
 各轮 peel-board --review 只收集并冻结有缺陷素材，不调用精修。补洞仍逐轮检查。提取结束后 peel-final-board 按原尺寸RGBA合成一张透明板，只调用一次 peel-generate purpose=redraw（OpenAI 官方整板使用 size/quality/background=auto，输出 PNG）；当前Agent再通过 peel-refinement-review / peel-import-refinements 一次对应、审核及整数平移。保留raw原像素，不改Alpha、不自动缩放、不中途重复调用。失败/未知先查询，不换名字再发；任何修图兜底先取得用户同意。旧任务的迁移只读取冻结输入，不复用旧生图。以下旧逐轮精修说明不再是新任务默认。
 
+每轮按原尺寸在深浅底色上检查独立 RGBA 素材的完整外沿。明显锯齿、毛边、杂色边、背景残片、缺口或孔洞标记 `redraw:true`，按素材 ID 记录缺陷或跳过精修的依据。
+
+整板回包尺寸变化时仍按原始回包逐件审核。可用项填写原始 `region` 和整数 `placement`，保留回包的素材尺寸。交付报告列出实际采用重绘、沿用原提取及未通过的情况。
+
 ## 默认终轮素材审核（0.4.33 起）
 
 本节适用于 host_iterative_peel，优先于下文历史单板导入说明。各轮只冻结待修素材，不逐轮精修；全部提取结束后 peel-final-board 合成原尺寸透明板，只精修一次，再集中审核原件。**补洞仍逐轮看原始返回和独立下层表面，通过后才继续下一轮。**
