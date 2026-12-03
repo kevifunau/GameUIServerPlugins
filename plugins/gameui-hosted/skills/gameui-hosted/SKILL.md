@@ -5,11 +5,15 @@ description: 用户输入 gameui model、切换 GameUI 生图服务，或要求�
 
 ## 默认最后一次合板精修（0.4.34 起）
 
-本节适用于 host_iterative_peel，优先于下文历史单板导入说明。各轮用 peel-board --review 只登记需要精修的素材，冻结输入，不逐轮生图。全部提取结束后 peel-final-board 把所有待修素材按原尺寸RGBA合成一张透明板；只对该板调用一次 peel-generate --purpose redraw。保存完整raw，不修改Alpha、不自动缩放。**补洞仍逐轮看原始返回和独立下层表面，通过后才继续下一轮。**
+本节适用于 host_iterative_peel。每轮保存已采用的透明候选，只有分割异常或可能影响下一轮表面的情况才局部看图；遮挡补洞仍逐轮复审。全部提取结束后调用 peel-extracted-review，集中看一次所有候选；提交 peel-final-board --review（REST/MCP 使用 payload），覆盖所有素材。用同一次看图的逐件缺陷写精修提示词。仅待修件按原尺寸合板并生图一次；无待修件时跳过生图。历史逐轮冻结的任务沿用原入口。
 
 以原尺寸检查独立 RGBA 素材的完整外沿，并在深浅底色上复核透明边。只有轮廓、边缘、材质和细节均达到可直接商用的交付质量，才填 `redraw:false`。可见锯齿、毛边、杂色边、背景残片、缺口或孔洞均填 `redraw:true`，在审核的 reason 中按素材 ID 记录具体缺陷。猫头像的圆框与花叶外沿即使主体完整，有明显锯齿也应送精修。跳过重绘也要在 reason 中按素材 ID 说明外沿及细节的验收依据。
 
-回包整板尺寸与输入不同，仍须按原始回包逐件审核。核对素材身份、修复效果、完整轮廓和放回原图后的对齐；允许细节和尺寸合理变化。可用的素材填写 accept、原始 region 和整数 placement，保留回包尺寸；仅对具体缺件、失真或无法合理摆放的素材记录对应问题。审核结论应覆盖全部非零 Alpha，无法归属的区域写入 unexpected。交付说明明确实际采用的重绘件数、沿用原提取版的件数及未通过项。
+撰写整板提示词时，先声明保持透明画布、原位置和原尺寸，再按槽位和资产名称逐件写出必须保留的外观、实际待修缺陷和应排除的独立图层。优先描述本次具体缺陷与邻层归属，避免要求重新设计整板。
+
+回包整板尺寸与输入不同，仍须按原始回包逐件审核。以实际美术质量和回贴可用性验收，核对完整外沿、残边、破洞、接缝、光影和材质是否自然。次要装饰、纹理、细节和尺寸可合理变化。关键轮廓、控件身份和功能状态应保持可辨认，实底与透明关系应满足回贴需要。可用的素材填写 accept、原始 region 和整数 placement，保留回包尺寸；仅对具体缺件、失真或无法合理摆放的素材记录对应问题。审核结论应覆盖全部非零 Alpha，无法归属的区域写入 unexpected。交付说明明确实际采用的重绘件数、沿用原提取版的件数及未通过项。
+
+先确认回包区域对应的素材，再逐件决定是否采用。同一张板可以同时有采用项和拒绝项。判断透明背景时，先查 manifest 的 response_alpha（若有），再核对该素材区域的原始 Alpha。深色汇总底和透明区内的 RGB 不能作为不透明的证据，整板有透明像素也不能证明某个裁片的外沿有效。判断外观变化时，比较原件缺陷是否改善，并记录具体受影响的轮廓、功能状态或回贴位置。整板重新排版和次要细节变化不能单独作为拒绝理由。
 
 唯一合板精修返回后调用 `peel-refinement-review`，返回 before/after 两张汇总板和 manifest。由当前 Agent 一次完成素材对应和质量审核，不额外调用 VLM 服务。汇总板仅在深底按1:1显示，不能用它们作为交付裁片来源。每个 source_key 给出原始图片路径、哈希、素材ID、汇总偏移；匹配 region 使用完整原始回包的 xyxy 像素坐标。
 
@@ -35,9 +39,9 @@ description: 用户输入 gameui model、切换 GameUI 生图服务，或要求�
 4. 在上传原图上判断 OCR 命中的内容。比如加号或叉号若是独立按钮图标，在 `text-review` 的 `excluded` 中把对应 OCR ID 标为 `non_text_graphic`，留作图像素材。文字里的运算符随文字处理。将 `text-review` 返回的 `work` 传给 `peel-init`，作为去字后的提取底图。需要交付整图背景时选 `background=ui_image`，游戏运行时场景仅作参考时选 `runtime_scene`。
 5. 读取 `planning_rules_file`，在原图上定位组件。默认用 `strategy=global`。所有 bbox 为原图像素的 `[left,top,right,bottom]`，正负提示点也用原图像素。在缩放或裁切预览上量取时，先还原缩放和裁切偏移，再提交 `peel-global-plan`。完整奖励格或技能格用 card，框住彩色外沿，正点覆盖图案和框内底色。只取内部图案时用 icon、include_frame=false。
    如果返回 `review_plan_containment`，一次核对 `containment_pairs` 中的全部套框，在被挡节点的 `occluded_by` 填前景 ID。轮廓分离时，在外框节点用 `bbox_clear_of` 记录内框 ID 和视觉依据。用返回的 revision 和新 request_id 重交完整规划，收到 `peel_next` 后继续。
-6. 运行 `peel-next` 和 `peel-segment`。把返回的非空 `result.acceptance_batch` 整体作为 `peel-mask-batch.payload` 提交，保留服务为每项选定的几何处理参数。重新分割后，先核对候选。确认要替换已接纳蒙版时，在该项的 `acceptance_batch.items` 条目设置 `replace:true`，再提交批次。首次接纳保留原参数。查看本轮 `02_final_elements.png`，用 `peel-board` 登记需要精修的素材。
+6. 运行 `peel-next` 和 `peel-segment`。把返回的非空 `result.acceptance_batch` 整体作为 `peel-mask-batch.payload` 提交，保留服务为每项选定的几何处理参数。重新分割后，先核对候选。确认要替换已接纳蒙版时，在该项的 `acceptance_batch.items` 条目设置 `replace:true`，再提交批次。首次接纳保留原参数。各轮提取后保存候选，集中精修判断放在第 8 步。
 7. 需要补底时取 `peel-repair-packet`。调用 `peel-generate`，在 `params` 中填 `name`、`prompt`、`purpose=background_fill`、`image=packet.input`、`repair_mask=packet.mask`、`background=opaque` 和 `output_format=png`。这里的 packet 指本次操作的 result。核对生成回包的 raw 及独立下层表面，通过后将该回包的 `result.image` 传给 `peel-fill.params.image`，并写明 `params.reason`。诊断图 `packet.target` 仅供查看。生成失败或缺少可采用的 image 时保留已有证据。根据 `packet.input` 和 `retained_surfaces` 写本轮提示词，按区域说明要延续的材质、纹理和边框。对照 `packet.target` 检查前景外沿和装饰是否都在蒙版内。OpenAI 补洞时，对照本轮输入，从需要延续的底板选一块无遮挡的可见材质作为参考；需要保持角色或徽标时也选取相应细节。在取包时把这些原图像素框放入 `params.reference_regions`，按顺序说明每张图的用途。参考框必须完全落在本轮蒙版外。若取包提示参考框与蒙版相交，先取无参考的包查看 mask 和 target，移开或缩小该参考框后重新取包。用 `packet.generation_params` 整体构建生成参数，再加入本轮 name 和 prompt。检查每个移除位置，确认底板材质连续，原技能格或奖励格的位置也须露出计划中的下层。
-8. 全部提取结束后运行 `peel-final-board`。返回 `no_refinements` 时直接进入收尾。有待修件时用返回的 `result.image` 作为 `peel-generate.params.image`，填写 `name`、`prompt`、`purpose=redraw` 和 `output_format=png`，仅生成一次。OpenAI 官方 API 使用服务端配置的模型，`size`、`quality`、`background` 均为 `auto`。用实际回包尺寸做终轮对应与审核，再按 `peel-finish`、`peel-deliver` 的结果下载交付文件。
+8. 全部提取结束后运行 `peel-extracted-review`，随后在 `peel-final-board` 的 payload 提交逐件决策。返回 `no_refinements` 时直接进入收尾。有待修件时用返回的 `result.image` 作为 `peel-generate.params.image`，填写 `name`、`prompt`、`purpose=redraw` 和 `output_format=png`，仅生成一次。OpenAI 官方 API 使用服务端配置的模型，`size`、`quality`、`background` 均为 `auto`。用实际回包尺寸做终轮对应与审核，再按 `peel-finish`、`peel-deliver` 的结果下载交付文件。
 
 ## 原始返回复审与用户授权
 
@@ -56,4 +60,4 @@ OpenAI 图像请求出现 HTTP 错误时，用 `cli status <job_id> <原操作ID
 
 终轮 `unexpected` 的 `disposition` 默认为 unresolved（保留证据及partial）。当前Agent明确判断某区域是非素材背景时，可填 non_asset 并写真实reason；只保留原件，不把该区域导成控件，也不因淡Alpha统计自动否决质量。这不是清理Alpha，不能用该分类排除应属于素材的边缘。
 
-最终板与调用规则：`peel-final-board` 无参数；REST/MCP command 相同。collection→final board→一次 redraw→Agent 两板审核→导入。原尺寸放不下API画布时停止并报告，不能自动缩图或拆成多次收费调用。结果未知/失败先查已有call和raw，不换名称重发。旧任务可从冻结的精修输入板迁移，不读取旧生成结果作为新输入。
+最终板与调用规则：peel-extracted-review 返回 selection_id 和总览；peel-final-board 提交 selection_id、reason、decisions（各 ID 的 redraw、reason、可选 reuse_group）。终轮一次 redraw，再由当前 Agent 两板审核和导入。原尺寸放不下 API 画布时停止并报告。结果未知或失败时检查已有 call 和 raw。旧任务可从冻结的精修输入板迁移。
