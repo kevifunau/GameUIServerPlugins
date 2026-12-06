@@ -43,6 +43,28 @@ entries.category: text_static / text_bound（普通文字）、image_sprite_cand
 必须按用户目标声明 scope；runtime_scene 不替宿主推断范围。文字和资产框须完整落入一个区域；底层场景/HUD/导航排除。
 可选 text-probe：`{"source_sha256":"...","scale":3,"regions":[{"id":"count_probe","bbox":[250,870,290,910]}]}`，1–16区域，scale1–4，缩放后每边最多2048；仅返回候选、不去字。
 
+### 可选 image_api 两路去字
+
+prepare 默认 opencv；明确选择新模式时 params 传 `{"text_mode":"image_api"}`。一次 prepare 内并行两路：OCR＋OpenCV 从原图输出文字重建参考 `text_elements.json`，已配置的图像编辑 API 一次选择性去字输出工作图 `ui_without_text.png`；两路共享原图、互不等待，不新增前置看图。两种准备模式不混用，旧文字任务另建新任务。
+
+去字是新增的一次计费调用，与补洞、终轮精修分别计数，不占用终轮合板那次调用。提示词擦除可用基础 Text 重建的文字，保留 Logo、美术标题、品牌图标及角色／道具内部符号；允许合理细节变化，不要求像素一致。失败或结果未知先查 `text_preparation/image-edit/call.json`、编码回包与 raw，不自动重试；OCR 失败不连带重发生图。重复 prepare 复用已保存结果。
+
+已有实测结果可在 params 用 `reuse_preparation` 传任务内清单路径（本地 CLI 为 `--reuse-preparation`），仅限 image_api 模式。六项均须 `{path,sha256}`，文件先上传到任务内，代码校验来源像素、回包与同画布关系后绑定，新增生图计数为 0：
+
+```json
+{"source":{"path":"host/reuse/source.png","sha256":"实际哈希"},"text_elements":{"path":"host/reuse/text_elements.json","sha256":"实际哈希"},"work":{"path":"host/reuse/ui_without_text.png","sha256":"实际哈希"},"raw":{"path":"host/reuse/raw.png","sha256":"实际哈希"},"raw_response":{"path":"host/reuse/raw_response.png","sha256":"实际哈希"},"call":{"path":"host/reuse/call.json","sha256":"实际哈希"}}
+```
+
+image_api 模式的 text-review 用 `decisions` 按文字 ID 合并已有测量（与 entries 互斥），`source_sha256`/`work_sha256` 从 prepare 返回复制。每个 OCR 候选恰好分类或排除一次；无文字时允许空决定。`overrides` 仅在有依据时修正 text/bbox/quad/style/style_estimate，其余样式复用测量值；漏字放 `supplements`，新 ID 加 `source:"host_visual_supplement"` 并附内容、bbox 和类别：
+
+```json
+{"source_sha256":"从prepare复制","work_sha256":"从prepare复制","scope":{"regions":[[0,0,720,1280]],"description":"登录页UI"},"decisions":[{"text_id":"text_001","category":"text_bound","parent_id":"guest_login_button"}],"excluded":[{"text_id":"text_004","category":"non_text_graphic","reason":"品牌图案"}],"supplements":[{"id":"text_101","source":"host_visual_supplement","text":"999","bbox":[250,870,290,910],"category":"text_static"}]}
+```
+
+类别沿用上方 entries/excluded 的既有取值。text-review 绑定生图工作图并输出最终 `text_layers.json`，返回的 `work` 即 `ui_without_text.png`，直接传 peel-init；不再常规补回美术字，也不再用 OpenCV 覆盖生图结果。明显误擦先报告，不提交继续拆层。工作图与原图同画布，仅裁记录的右／下留边，不自动缩放。
+
+新模式 prepare 已返回同版本组件规则（compact 返回规则文件与完整 OCR 文件路径，须实际读取），两路汇合后一次收齐输入再规划：组件 bbox、提示点按去字工作图，文字核对用原图。正点放可靠不透明内部，避开圆角外侧、阴影、光晕及抗锯齿边缘；完整卡片兼顾底板和人物，bbox 包住外沿与突出部分，负点排除邻件。peel-review 的文字框画在原图（annotated_source）、组件框画在工作图（annotated_work）。后续提取、补洞、终轮精修与交付不变。
+
 ## 计划
 
 先下载并遵循 init 返回的 planning_rules_file。独立完整边框的底板单独规划；连续固定装饰合并为完整组件；普通文字不重复建图像节点。
