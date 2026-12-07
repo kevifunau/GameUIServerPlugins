@@ -45,7 +45,7 @@ entries.category: text_static / text_bound（普通文字）、image_sprite_cand
 
 ### 可选 image_api 两路去字
 
-prepare 默认 opencv；明确选择新模式时 params 传 `{"text_mode":"image_api"}`。一次 prepare 内并行两路：OCR＋OpenCV 从原图输出文字重建参考 `text_elements.json`，已配置的图像编辑 API 一次选择性去字输出工作图 `ui_without_text.png`；两路共享原图、互不等待，不新增前置看图。两种准备模式不混用，旧文字任务另建新任务。
+直接调用 prepare，params 用 `{}`。一次 prepare 内并行两路：OCR＋OpenCV 从原图输出文字重建参考 `text_elements.json`，已配置的图像编辑 API 一次选择性去字输出工作图 `ui_without_text.png`；两路共享原图、互不等待，不新增前置看图。已有旧准备产物可沿用；需要生图去字时另建任务。
 
 去字是新增的一次计费调用，与补洞、终轮精修分别计数，不占用终轮合板那次调用。提示词擦除可用基础 Text 重建的文字，保留 Logo、美术标题、品牌图标及角色／道具内部符号；允许合理细节变化，不要求像素一致。失败或结果未知先查 `text_preparation/image-edit/call.json`、编码回包与 raw，不自动重试；OCR 失败不连带重发生图。重复 prepare 复用已保存结果。
 
@@ -55,7 +55,7 @@ prepare 默认 opencv；明确选择新模式时 params 传 `{"text_mode":"image
 {"source":{"path":"host/reuse/source.png","sha256":"实际哈希"},"text_elements":{"path":"host/reuse/text_elements.json","sha256":"实际哈希"},"work":{"path":"host/reuse/ui_without_text.png","sha256":"实际哈希"},"raw":{"path":"host/reuse/raw.png","sha256":"实际哈希"},"raw_response":{"path":"host/reuse/raw_response.png","sha256":"实际哈希"},"call":{"path":"host/reuse/call.json","sha256":"实际哈希"}}
 ```
 
-image_api 模式的 text-review 用 `decisions` 按文字 ID 合并已有测量（与 entries 互斥），`source_sha256`/`work_sha256` 从 prepare 返回复制。每个 OCR 候选恰好分类或排除一次；无文字时允许空决定。`overrides` 仅在有依据时修正 text/bbox/quad/style/style_estimate，其余样式复用测量值；漏字放 `supplements`，新 ID 加 `source:"host_visual_supplement"` 并附内容、bbox 和类别：
+全局模式可直接把合并规划 JSON 作为 text-review 的 payload，顶层携带 source_sha256、work_sha256、status 和可选 scope，文字决定放在 text_review 对象。保留以下独立文字 payload 格式供已有调用使用。image_api 模式的 text-review 用 `decisions` 按文字 ID 合并已有测量（与 entries 互斥），`source_sha256`/`work_sha256` 从 prepare 返回复制。每个 OCR 候选恰好分类或排除一次；无文字时允许空决定。`overrides` 仅在有依据时修正 text/bbox/quad/style/style_estimate，其余样式复用测量值；漏字放 `supplements`，新 ID 加 `source:"host_visual_supplement"` 并附内容、bbox 和类别：
 
 ```json
 {"source_sha256":"从prepare复制","work_sha256":"从prepare复制","scope":{"regions":[[0,0,720,1280]],"description":"登录页UI"},"decisions":[{"text_id":"text_001","category":"text_bound","parent_id":"guest_login_button"}],"excluded":[{"text_id":"text_004","category":"non_text_graphic","reason":"品牌图案"}],"supplements":[{"id":"text_101","source":"host_visual_supplement","text":"999","bbox":[250,870,290,910],"category":"text_static"}]}
@@ -71,10 +71,10 @@ image_api 模式的 text-review 用 `decisions` 按文字 ID 合并已有测量�
 peel-global-plan：
 
 ```json
-{"nodes":[{"id":"panel","kind":"panel","description":"完整橙色框","bbox":[25,337,1050,1907],"positive_points":[[90,1780]],"negative_points":[],"occluded_by":["button"]},{"id":"button","kind":"button","description":"无字旅行按钮","bbox":[363,1741,715,1880],"positive_points":[[540,1810]],"negative_points":[],"occluded_by":[],"parent_id":"panel"}]}
+{"nodes":[{"id":"panel","kind":"panel","description":"完整橙色框","bbox":[25,337,1050,1907],"positive_points":[[90,1780]],"negative_points":[],"backend":"sam","occluded_by":["button"]},{"id":"button","kind":"button","description":"无字旅行按钮","bbox":[363,1741,715,1880],"positive_points":[[540,1810]],"negative_points":[],"backend":"sam","occluded_by":[],"parent_id":"panel"}]}
 ```
 
-kind: panel/card/button/icon/illustration/badge/decoration/logo/progress。只有真实遮挡才建 occluded_by；父子关系或外接框相交不是遮挡，无环/未知依赖。正点在框内。
+kind: panel/card/button/icon/illustration/badge/decoration/logo/progress。只有真实遮挡才建 occluded_by；父子关系或外接框相交不是遮挡，无环/未知依赖。正点在框内。每个图像节点提交 `backend`（`sam`、`rmbg2` 或 `rmbg14`）和实际遮挡者 `occluded_by`。服务端由遮挡关系推导 `z_order`，数值越大越靠前。当前均无遮挡的节点可以同轮处理。
 若返回 `next_action=review_plan_containment`，计划尚未冻结。一次对照原图核对 `containment_pairs` 中所有同轮套框：被挡节点的 `occluded_by` 填前景 ID；若可见轮廓彼此分离，在外框节点填 `"bbox_clear_of":{"内框ID":"原图所见的具体原因"}`。用返回的 revision 和新的 request_id 提交完整修订计划，收到 `peel_next` 后继续。
 完整带框物品格或技能格用 card，bbox 取外框，正点覆盖框内底色。icon 可显式设置 include_frame 布尔值，true 保留完整框，false 只取内部前景。
 默认global不逐轮重规划；用户明确dynamic时 peel-plan 使用同形 nodes 提交当前顶层。reuse_group 可记录同款候选，仍需后续视觉确认。
