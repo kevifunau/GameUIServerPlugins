@@ -1,29 +1,31 @@
 # GameUI for DeepSeek Harness
 
-DSH 0.4.28 提供 `gameui-remote-peel` 和生图服务选择工具。看图、规划和复审由当前 DSH 助手完成，公网包直接连接托管服务。首次使用可以在新对话中附上游戏 UI 图。
+DSH 0.4.29 提供 `gameui-remote-peel` 和生图服务选择工具。看图、规划和复审由当前 DSH 助手完成，公网包默认连接托管服务，也可连接自建服务。首次使用可以在新对话中附上游戏 UI 图。
 
-所有提取结束后集中审核一次，再将待精修素材合板发送一次。遮挡补全仍逐轮审核。每轮补洞覆盖本轮全部已提取组件。此版本配合 GameUIServer 0.4.42 使用，支持默认图像 API 去字、一次规划文字与组件，并按组件建议选择 SAM 或 RMBG。
+所有提取结束后集中审核一次，再将待精修素材合板发送一次。遮挡补全仍逐轮审核。每轮补洞覆盖本轮全部已提取组件。此版本要求 GameUIServer 0.4.47 或更高版本，支持默认图像 API 去字、一次规划文字与组件，并按组件建议选择 SAM 或 RMBG。
 
-需要 Node.js 24.9.0 或以上，以及 DeepSeek Harness `>=0.2.3-rc.1 <0.3.0-0`。当前插件版本为 **0.4.28**。
+需要 Node.js 24.9.0 或以上，以及 DeepSeek Harness `>=0.2.3-rc.1 <0.3.0-0`。当前插件版本为 **0.4.29**。
 
 全部提取后集中审核透明候选，只把待修件合板。终轮回包逐件审核，核对原始 Alpha 和摆放。
 
-## 安装或升级到 0.4.28
+## 安装或升级到 0.4.29
 
-在 Harness 的「插件」页安装 0.4.28 并启用 GameUI。也可以把下面整段复制到 Harness 对话里。
+在 Harness 的「插件」页安装 0.4.29 并启用 GameUI。也可以把下面整段复制到 Harness 对话里。
 
 ```text
-请用插件管理器将 GameUI 安装到当前 profile。如果已经安装，请更新到 0.4.28。安装或更新后启用 GameUI。
+请用插件管理器将 GameUI 安装到当前 profile。如果已经安装，请更新到 0.4.29。安装或更新后启用 GameUI。
 
 安装链接：
-https://raw.githubusercontent.com/kevifunau/GameUIServerPlugins/dsh-v0.4.28/dsh/0.4.28/dsh-plugin-gameui-0.4.28.tgz
+https://raw.githubusercontent.com/kevifunau/GameUIServerPlugins/dsh-v0.4.29/dsh/0.4.29/dsh-plugin-gameui-0.4.29.tgz
 
-确认 0.4.28 已启用并生效后，只回复“GameUI 0.4.28 已启用”，然后结束本轮。只使用插件管理器，请勿运行终端命令、测试服务连通性、创建测试任务或显示拆图服务器地址。如果插件管理器提示需要重启，请告诉我并结束本轮。
+确认 0.4.29 已启用并生效后，只回复“GameUI 0.4.29 已启用”，然后结束本轮。只使用插件管理器，请勿运行终端命令、测试服务连通性、创建测试任务或显示拆图服务器地址。如果插件管理器提示需要重启，请告诉我并结束本轮。
 ```
+
+自建服务的地址和 token 填写方法见 [DSH 连接自建 GameUI 服务](../README.md#dsh-连接自建-gameui-服务)。
 
 ## 选择生图 API
 
-启用 0.4.28 后，新开对话，单独发送 `gameui model`。选择「OpenAI 官方 API」或「GameUI Image Server」，插件会保存选择，供后续遮挡补全和素材精修使用。发送 `gameui model --show` 可核对当前设置。选择服务无需附图，也不会发起生图请求。
+启用 0.4.29 后，新开对话，单独发送 `gameui model`。选择「OpenAI 官方 API」「GameUI Image Server」或「Seedream」，插件会保存选择，新任务的去字、遮挡补全和终轮精修统一使用创建时选定的服务。之后更改偏好只影响尚未创建的任务。发送 `gameui model --show` 可核对当前设置。选择服务无需附图，也不会发起生图请求。
 
 ## 在新对话里拆图
 
